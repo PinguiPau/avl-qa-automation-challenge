@@ -1,3 +1,4 @@
+
 name: API Automation Tests
 
 # Eventos que activan el workflow.
@@ -22,11 +23,11 @@ jobs:
 
       # Descarga el codigo del repositorio.
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       # Configura Node.js.
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: 'npm'
@@ -50,7 +51,7 @@ jobs:
       # Guarda el reporte HTML.
       - name: Upload API report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: api-test-report
           path: api/reports/html/
