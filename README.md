@@ -257,6 +257,7 @@ avl-qa-automation-challenge/
 |-- TEST_CASES.md
 |-- AI_USAGE.md
 |-- SECURITY_NOTES.md
+|-- TROUBLESHOOTING.md
 ```
 
 Las carpetas de dependencias, reportes, archivos temporales y configuraciones locales no se incluyen en el repositorio, debido a que se generan durante la instalación o ejecución del proyecto.
@@ -521,6 +522,8 @@ Resultado esperado:
 ```
 
 Se recomienda mantener únicamente un dispositivo Android conectado durante la ejecución de las pruebas.
+
+La configuración local utiliza Google APIs. En GitHub Actions se utiliza una imagen AOSP (`default`) como medida de mitigación de un incidente del entorno; no es necesario modificar el emulador local si funciona correctamente.
 
 ### 6.7. Instalar Appium Server
 
@@ -1284,7 +1287,7 @@ Para detener el servidor del reporte, presionar Ctrl + C.
 
 ### 11.3. Evidencias de diagnóstico móvil
 
-La clase `BasePage.java` incorpora captura de evidencias ante fallos de interacción. Los archivos de diagnóstico generados se almacenan en `target/evidence/`. El workflow móvil conserva estas evidencias cuando existen, junto con los resultados de Surefire y el registro `appium.log`.
+La clase `BasePage.java` incorpora captura de evidencias ante fallos de interacción. Los archivos de diagnóstico generados se almacenan en `target/evidence/`. El workflow móvil conserva estas evidencias cuando existen, junto con los resultados de Surefire y los registros `appium.log` y `android-logcat.log`. Las evidencias incluyen capturas PNG, jerarquías XML y archivos TXT de contexto ante errores de tiempo de espera. Logcat permite investigar incidentes del sistema Android, incluso cuando las pruebas finalizan correctamente.
 
 ### 11.4. Consideraciones sobre los reportes
 
@@ -1338,13 +1341,28 @@ Proceso configurado:
 5. Instalar Appium Server.
 6. Instalar UiAutomator2.
 7. Descargar el APK oficial de Sauce Labs.
-8. Crear e iniciar un emulador Android API 34.
-9. Instalar la aplicación mediante ADB.
-10. Iniciar Appium Server.
-11. Verificar la disponibilidad del servidor.
-12. Ejecutar las pruebas móviles.
-13. Generar el reporte HTML.
-14. Almacenar los reportes, evidencias de diagnóstico disponibles y logs como artifacts.
+8. Crear e iniciar un emulador Android API 34 con imagen AOSP y arranque limpio.
+9. Verificar que Android haya completado el arranque y enviar un evento de desbloqueo.
+10. Iniciar la captura de registros mediante ADB Logcat.
+11. Instalar la aplicación mediante ADB.
+12. Iniciar Appium Server.
+13. Verificar la disponibilidad del servidor.
+14. Ejecutar los cinco escenarios funcionales móviles.
+15. Generar el reporte HTML.
+16. Almacenar los reportes, evidencias de diagnóstico disponibles y logs como artifacts.
+
+Configuración del emulador en integración continua:
+
+```yaml
+api-level: 34
+target: default
+arch: x86_64
+profile: pixel_6
+disable-animations: true
+emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -wipe-data
+```
+
+Se verifica adicionalmente `sys.boot_completed` con un límite de 120 segundos y se captura `android-logcat.log` durante la ejecución. Esta configuración se introdujo para mitigar el bloqueo causado por una ventana ANR de Pixel Launcher. No se modificaron los escenarios, localizadores ni esperas explícitas de 10 segundos, y no se añadieron reintentos automáticos.
 
 Nombre del artifact:
 
@@ -1394,7 +1412,7 @@ Una vez finalizada una ejecución que haya generado evidencias:
 4. Extraer completamente el archivo ZIP, conservando la estructura de carpetas y los recursos CSS, JavaScript e imágenes.
 5. Abrir el reporte HTML correspondiente: `index.html` para API o `target/reports/surefire.html` para móvil.
 
-El artifact móvil incluye `target/reports/`, `target/surefire-reports/`, `target/evidence/` (cuando se generan evidencias) y `appium.log`. No abrir el HTML directamente desde el ZIP, ya que podrían no cargarse sus recursos visuales.
+El artifact móvil incluye `target/reports/`, `target/surefire-reports/`, `target/evidence/` (cuando se generan evidencias) `appium.log` y `android-logcat.log`. No abrir el HTML directamente desde el ZIP, ya que podrían no cargarse sus recursos visuales.
 
 Los artifacts tienen un periodo de retención configurado de 14 días.
 
@@ -1414,14 +1432,18 @@ Las acciones oficiales se actualizaron para resolver las advertencias relacionad
 
 ### 12.8. Resultados de integración continua
 
-Ejecuciones de referencia del 8 de diciembre de 2026, rama `main`, commit `020ef5c`:
+Resultados de referencia del 8 de diciembre de 2026, rama `main`:
 
-| Workflow | Ejecución | Estado | Duración total |
-|---|---|---|---|
-| API Automation Tests | #4 | Exitoso | 28 s |
-| Mobile Automation Tests | #4 | Exitoso | 4 min 12 s |
+| Workflow | Ejecución | Estado | Duración total | Commit |
+|---|---|---|---|---|
+| API Automation Tests | #4 | Exitoso | 28 s | `020ef5c` |
+| Mobile Automation Tests | #4 | Exitoso | 4 min 12 s | `020ef5c` |
+| API Automation Tests | #6 | Exitoso | 13 s | `6eadc9e` |
+| Mobile Automation Tests | #6 | Exitoso | 2 min 54 s | `6eadc9e` |
+| Mobile Automation Tests | #7 | Exitoso | 2 min 43 s | `6eadc9e` |
+| Mobile Automation Tests | #8 | Exitoso | 2 min 43 s | `6eadc9e` |
 
-La ejecución móvil #4 generó un artifact de 365 KB y no mostró anotaciones de advertencia en su resumen. En la ejecución móvil #2 se verificaron cinco pruebas exitosas, cero fallos, cero errores y cero omitidas; el reporte Surefire registró 88.38 segundos de ejecución acumulada de pruebas.
+En la ejecución móvil #8 se verificaron cinco pruebas exitosas, cero fallos, cero errores y cero omitidas. El reporte Surefire registró 56.99 segundos de ejecución acumulada de pruebas. En los registros Logcat revisados de esta ejecución no se encontraron indicadores del ANR anterior ni coincidencias de `FATAL EXCEPTION`.
 
 ### 12.9. Evolución de los workflows
 
@@ -1431,8 +1453,29 @@ La ejecución móvil #4 generó un artifact de 365 KB y no mostró anotaciones d
 | #2 | Exitoso | Exitoso | Incorporación de evidencias de diagnóstico y artifacts |
 | #3 | Exitoso | Exitoso | Actualización de acciones; persistía una advertencia móvil de upload-artifact |
 | #4 | Exitoso | Exitoso | Migración de upload-artifact; sin anotaciones visibles en el resumen móvil |
+| #5 | No detallado aquí | Fallido | Ventana ANR de Pixel Launcher bloqueó las interacciones móviles |
+| #6 | Exitoso | Exitoso | Migración a AOSP y mejoras de diagnóstico |
+| #7 | — | Exitoso | Segunda validación móvil manual |
+| #8 | — | Exitoso | Tercera validación móvil manual y revisión de evidencias |
 
-El historial conserva la ejecución inicial fallida y las mejoras posteriores. Los resultados corresponden a ejecuciones específicas y pueden variar en futuras ejecuciones.
+Las ejecuciones manuales #7 y #8 corresponden al workflow móvil, no a nuevas ejecuciones de API.
+
+### 12.10. Validación de estabilidad del entorno móvil
+
+| Indicador | Resultado |
+|---|---:|
+| Ejecuciones consecutivas exitosas con AOSP | 3 de 3 |
+| Tiempo promedio del workflow con AOSP | 166.67 s |
+| Tiempo de referencia con Google APIs (#4) | 252 s |
+| Reducción observada | 33.9% |
+
+La causa inmediata del incidente fue una ventana ANR de Pixel Launcher superpuesta sobre la aplicación. La causa interna del ANR no se determinó de manera concluyente. La mitigación fue validada para el alcance de los cinco escenarios móviles, sin cambios en las pruebas ni reintentos automáticos.
+
+La comparación de tiempos es descriptiva, no una prueba controlada de rendimiento. Se realizaron varios cambios simultáneamente y no puede atribuirse toda la mejora exclusivamente a AOSP.
+
+El diagnóstico, las evidencias, los cambios y las limitaciones se documentan en [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+El historial conserva las ejecuciones fallidas y las mejoras posteriores. Los resultados corresponden a ejecuciones específicas y pueden variar en futuras ejecuciones.
 
 Consultar ejecuciones: https://github.com/PinguiPau/avl-qa-automation-challenge/actions
 
@@ -1534,7 +1577,7 @@ El uso de otras versiones de Android o de la aplicación podría requerir ajuste
 
 Los workflows están configurados para reproducir los entornos de ejecución móvil y API.
 
-Ambos workflows finalizaron exitosamente en la ejecución de referencia #4, como se documenta en la sección 12. Los resultados posteriores pueden consultarse en la pestaña Actions del repositorio.
+Ambos workflows finalizaron exitosamente en la ejecución de referencia #6. El workflow móvil obtuvo tres ejecuciones consecutivas exitosas (#6, #7 y #8) después de aplicar la mitigación descrita en la sección 12. La revisión detallada de Logcat corresponde únicamente a la ejecución #8. Estos resultados no garantizan la ausencia de futuros incidentes del entorno. Consultar [TROUBLESHOOTING.md](TROUBLESHOOTING.md) para conocer el análisis y sus limitaciones.
 
 Las diferencias entre un entorno local Windows y los runners Linux pueden requerir ajustes adicionales.
 
@@ -1644,6 +1687,14 @@ Ejecutar nuevamente:
 npx playwright test
 ```
 
+### Las pruebas móviles fallan por TimeoutException en GitHub Actions
+
+Descargar y extraer el artifact `mobile-test-report`. Revisar las capturas PNG, jerarquías XML y archivos TXT de `target/evidence/` cuando existan, junto con `appium.log`, `android-logcat.log` y los resultados de Surefire.
+
+Comprobar si existe una ventana del sistema operativo, un ANR u otro bloqueo antes de modificar localizadores, tiempos de espera o políticas de reintento.
+
+El incidente de Pixel Launcher y su mitigación mediante AOSP y mejoras del entorno se encuentran documentados en [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
 ### El reporte móvil no aparece
 
 Verificar que se hayan ejecutado las pruebas y posteriormente:
@@ -1740,6 +1791,9 @@ npx playwright show-report reports/html
 - JSON Schema: https://json-schema.org/
 - GitHub Actions: https://docs.github.com/en/actions
 - Android Emulator Runner: https://github.com/ReactiveCircus/android-emulator-runner
+- Android Open Source Project: https://source.android.com/
+- Android ANR: https://developer.android.com/topic/performance/vitals/anr
+- Android Logcat: https://developer.android.com/tools/logcat
 
 ---
 
@@ -1754,3 +1808,4 @@ Con conocimientos en pruebas funcionales, automatización de pruebas móviles y 
 LinkedIn: https://www.linkedin.com/in/paulasepulvedah/
 
 Proyecto desarrollado como parte de la prueba técnica para Ingeniero QA Automatización Junior de AVL Mobility Solutions.
+
