@@ -1,5 +1,9 @@
-
 # AVL QA Automation Challenge
+
+[![API Automation Tests](https://github.com/PinguiPau/avl-qa-automation-challenge/actions/workflows/api-tests.yml/badge.svg?branch=main)](https://github.com/PinguiPau/avl-qa-automation-challenge/actions/workflows/api-tests.yml)
+[![Mobile Automation Tests](https://github.com/PinguiPau/avl-qa-automation-challenge/actions/workflows/mobile-tests.yml/badge.svg?branch=main)](https://github.com/PinguiPau/avl-qa-automation-challenge/actions/workflows/mobile-tests.yml)
+
+**Repositorio:** https://github.com/PinguiPau/avl-qa-automation-challenge
 
 ## 1. Descripción del proyecto
 
@@ -12,7 +16,7 @@ La solución se divide en dos módulos independientes:
 - **Automatización móvil:** validación de funcionalidades de la aplicación Android Sauce Labs My Demo App mediante Appium, Java y JUnit 5.
 - **Automatización API REST:** validación de servicios de la API pública DummyJSON mediante Playwright y JavaScript.
 
-El proyecto contempla diez casos de prueba funcionales y técnicos, generación de reportes HTML y configuración de pipelines de integración continua mediante GitHub Actions.
+El proyecto contempla diez casos de prueba principales y tres verificaciones técnicas auxiliares, generación de reportes HTML y configuración de pipelines de integración continua mediante GitHub Actions.
 
 ---
 
@@ -71,7 +75,7 @@ Se validan los siguientes aspectos:
 | Node.js | 24.14.0 | Entorno de ejecución |
 | npm | 11.9.0 | Gestión de dependencias |
 | Playwright Test | 1.65.2 | Automatización de pruebas API |
-| AJV | Según package-lock.json | Validación de JSON Schema |
+| AJV | 8.20.0 | Validación de JSON Schema |
 | DummyJSON | API pública | Servicio REST bajo prueba |
 
 ### 3.3. Herramientas complementarias
@@ -139,6 +143,7 @@ Aplicacion Android
 - Separación de responsabilidades.
 - Reutilización de métodos mediante clases base.
 - Uso de esperas explícitas.
+- Captura de evidencias de diagnóstico ante fallos de interacción móvil.
 - Priorización de localizadores accessibility ID y resource ID.
 - Uso puntual de XPath relativo para identificar productos dinámicamente.
 - Separación de datos de prueba.
@@ -420,10 +425,10 @@ Desde la pantalla inicial de Android Studio:
 3. En la pestaña SDK Platforms, instalar Android 14 (API Level 34).
 4. En la pestaña SDK Tools, verificar la instalación de:
 
-    - Android SDK Platform-Tools.
-    - Android SDK Build-Tools.
-    - Android Emulator.
-    - Android SDK Command-line Tools (latest).
+   - Android SDK Platform-Tools.
+   - Android SDK Build-Tools.
+   - Android Emulator.
+   - Android SDK Command-line Tools (latest).
 
 5. Seleccionar Apply.
 6. Aceptar las licencias correspondientes.
@@ -478,10 +483,10 @@ Se recomienda utilizar un perfil Pixel compatible.
 
 5. Seleccionar una imagen de sistema con las siguientes características:
 
-    - Android 14.
-    - API Level 34.
-    - Arquitectura x86_64 para equipos compatibles.
-    - Google APIs.
+   - Android 14.
+   - API Level 34.
+   - Arquitectura x86_64 para equipos compatibles.
+   - Google APIs.
 
 6. Descargar la imagen si todavía no está instalada.
 7. Finalizar la creación del dispositivo.
@@ -713,10 +718,10 @@ Una vez instaladas las herramientas necesarias, descargar el código fuente.
 5. Ejecutar:
 
 ```bash
-git clone URL_DEL_REPOSITORIO
+git clone https://github.com/PinguiPau/avl-qa-automation-challenge.git
 ```
 
-Reemplazar URL_DEL_REPOSITORIO por la URL HTTPS copiada desde GitHub.
+URL del repositorio: https://github.com/PinguiPau/avl-qa-automation-challenge
 
 Ingresar a la carpeta descargada:
 
@@ -1168,6 +1173,17 @@ Adicionalmente, el proyecto incluye pruebas técnicas auxiliares para verificar 
 
 Estas verificaciones no forman parte de los diez casos principales.
 
+### 10.4. Resultados de ejecución local
+
+| Suite | Ejecutadas | Exitosas | Fallos |
+|---|---:|---:|---:|
+| Móvil funcional | 5 | 5 | 0 |
+| Verificaciones técnicas Java | 3 | 3 | 0 |
+| API REST | 5 | 5 | 0 |
+| **Total** | **13** | **13** | **0** |
+
+La suite Java completa finalizó con `BUILD SUCCESS`, ocho pruebas ejecutadas, cero fallos, cero errores y cero omitidas. En la ejecución local registrada de API-005 se observó un tiempo de respuesta de 209.06 ms, inferior al límite de 1500 ms. Este valor corresponde a una medición puntual, no a una garantía de rendimiento futuro.
+
 ---
 
 ## 11. Generación y visualización de reportes
@@ -1266,7 +1282,11 @@ api/reports/test-results/
 
 Para detener el servidor del reporte, presionar Ctrl + C.
 
-### 11.3. Consideraciones sobre los reportes
+### 11.3. Evidencias de diagnóstico móvil
+
+La clase `BasePage.java` incorpora captura de evidencias ante fallos de interacción. Los archivos de diagnóstico generados se almacenan en `target/evidence/`. El workflow móvil conserva estas evidencias cuando existen, junto con los resultados de Surefire y el registro `appium.log`.
+
+### 11.4. Consideraciones sobre los reportes
 
 Los reportes se generan automáticamente durante las ejecuciones correspondientes y no se almacenan directamente en el repositorio.
 
@@ -1324,7 +1344,7 @@ Proceso configurado:
 11. Verificar la disponibilidad del servidor.
 12. Ejecutar las pruebas móviles.
 13. Generar el reporte HTML.
-14. Almacenar los reportes y logs como artifacts.
+14. Almacenar los reportes, evidencias de diagnóstico disponibles y logs como artifacts.
 
 Nombre del artifact:
 
@@ -1371,12 +1391,50 @@ Una vez finalizada una ejecución que haya generado evidencias:
 1. Ingresar al resumen de la ejecución.
 2. Buscar la sección Artifacts.
 3. Descargar api-test-report o mobile-test-report.
-4. Descomprimir el archivo descargado.
-5. Abrir el reporte HTML correspondiente.
+4. Extraer completamente el archivo ZIP, conservando la estructura de carpetas y los recursos CSS, JavaScript e imágenes.
+5. Abrir el reporte HTML correspondiente: `index.html` para API o `target/reports/surefire.html` para móvil.
+
+El artifact móvil incluye `target/reports/`, `target/surefire-reports/`, `target/evidence/` (cuando se generan evidencias) y `appium.log`. No abrir el HTML directamente desde el ZIP, ya que podrían no cargarse sus recursos visuales.
 
 Los artifacts tienen un periodo de retención configurado de 14 días.
 
 La ejecución de los workflows no requiere que el computador local permanezca encendido.
+
+### 12.7. Versiones de las acciones
+
+| Acción | Versión |
+|---|---|
+| actions/checkout | v5 |
+| actions/setup-java | v5 |
+| actions/setup-node | v5 |
+| actions/upload-artifact | v6 |
+| reactivecircus/android-emulator-runner | v2 |
+
+Las acciones oficiales se actualizaron para resolver las advertencias relacionadas con la obsolescencia de Node.js 20 en los runners.
+
+### 12.8. Resultados de integración continua
+
+Ejecuciones de referencia del 8 de diciembre de 2026, rama `main`, commit `020ef5c`:
+
+| Workflow | Ejecución | Estado | Duración total |
+|---|---|---|---|
+| API Automation Tests | #4 | Exitoso | 28 s |
+| Mobile Automation Tests | #4 | Exitoso | 4 min 12 s |
+
+La ejecución móvil #4 generó un artifact de 365 KB y no mostró anotaciones de advertencia en su resumen. En la ejecución móvil #2 se verificaron cinco pruebas exitosas, cero fallos, cero errores y cero omitidas; el reporte Surefire registró 88.38 segundos de ejecución acumulada de pruebas.
+
+### 12.9. Evolución de los workflows
+
+| Ejecución | API | Móvil | Observación |
+|---|---|---|---|
+| #1 | Exitoso | Fallido | Primera ejecución de integración continua |
+| #2 | Exitoso | Exitoso | Incorporación de evidencias de diagnóstico y artifacts |
+| #3 | Exitoso | Exitoso | Actualización de acciones; persistía una advertencia móvil de upload-artifact |
+| #4 | Exitoso | Exitoso | Migración de upload-artifact; sin anotaciones visibles en el resumen móvil |
+
+El historial conserva la ejecución inicial fallida y las mejoras posteriores. Los resultados corresponden a ejecuciones específicas y pueden variar en futuras ejecuciones.
+
+Consultar ejecuciones: https://github.com/PinguiPau/avl-qa-automation-challenge/actions
 
 ---
 
@@ -1403,7 +1461,7 @@ cd api
 npm audit
 ```
 
-Durante la selección de herramientas se identificaron vulnerabilidades en las dependencias de Newman. Como medida de mitigación, se decidió utilizar Playwright para la automatización API.
+Durante la selección de herramientas se identificaron vulnerabilidades en las dependencias de Newman. Como medida de mitigación, se decidió utilizar Playwright para la automatización API. La auditoría npm registrada después del cambio reportó cero vulnerabilidades conocidas. Este resultado corresponde a las dependencias JavaScript auditadas en ese momento y no garantiza la ausencia de vulnerabilidades futuras ni cubre todas las dependencias Java.
 
 El análisis y las decisiones relacionadas con seguridad se encuentran documentados en:
 
@@ -1476,7 +1534,7 @@ El uso de otras versiones de Android o de la aplicación podría requerir ajuste
 
 Los workflows están configurados para reproducir los entornos de ejecución móvil y API.
 
-Su funcionamiento debe comprobarse mediante las ejecuciones disponibles en la pestaña Actions del repositorio.
+Ambos workflows finalizaron exitosamente en la ejecución de referencia #4, como se documenta en la sección 12. Los resultados posteriores pueden consultarse en la pestaña Actions del repositorio.
 
 Las diferencias entre un entorno local Windows y los runners Linux pueden requerir ajustes adicionales.
 
@@ -1599,6 +1657,10 @@ Desde PowerShell, buscar los reportes generados:
 ```powershell
 Get-ChildItem .\target -Recurse -Filter "*.html"
 ```
+
+### El reporte móvil se visualiza sin estilos
+
+Si se descargó desde GitHub Actions, extraer todo el ZIP antes de abrir `surefire.html`. Mantener las carpetas de recursos junto al HTML, sin mover únicamente el archivo del reporte.
 
 ### El reporte API no aparece
 
