@@ -1,0 +1,96 @@
+name: Mobile Automation Tests
+
+# Eventos que activan el workflow.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Permisos del workflow.
+permissions:
+  contents: read
+
+jobs:
+
+  mobile-tests:
+
+    # Entorno de ejecucion.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+
+      # Descarga el codigo del repositorio.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Configura Java y Maven.
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Configura Node.js.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # Habilita la aceleracion del emulador.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Instala Appium y UiAutomator2.
+      - name: Install Appium
+        run: |
+          npm install -g appium@3.9.1
+          appium driver install uiautomator2@8.7.3
+          appium --version
+          appium driver list --installed
+
+      # Descarga el APK oficial.
+      - name: Download APK
+        run: |
+          mkdir -p apps
+          curl -fL "https://github.com/saucelabs/my-demo-app-android/releases/download/2.3.0/mda-2.3.0-27.apk" -o apps/my-demo-app.apk
+
+      # Inicia el emulador y ejecuta las pruebas.
+      - name: Run mobile tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb devices
+            adb install -r apps/my-demo-app.apk
+            appium --address 127.0.0.1 --port 4723 > appium.log 2>&1 &
+            timeout 60 bash -c 'until curl -fs http://127.0.0.1:4723/status > /dev/null; do sleep 2; done'
+            mvn clean test -Dtest=LoginTest,CatalogTest,CartTest
+
+      # Genera el reporte HTML.
+      - name: Generate mobile report
+        if: always()
+        run: |
+          if [ -d target/surefire-reports ]; then
+            mvn surefire-report:report-only
+          fi
+
+      # Guarda las evidencias de ejecucion.
+      - name: Upload mobile report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-test-report
+          path: |
+            target/reports/
+            target/surefire-reports/
+            appium.log
+          retention-days: 14

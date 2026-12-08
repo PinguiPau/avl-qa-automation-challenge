@@ -1,0 +1,8 @@
+{
+  "existingProductId": 1,
+  "nonExistingProductId": 999999,
+  "newProduct": {
+    "title": "QA Automation Product",
+    "price": 49.99
+  }
+}

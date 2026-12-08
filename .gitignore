@@ -1,0 +1,63 @@
+### Maven ###
+target/
+*.class
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### Kotlin ###
+.kotlin/
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Node.js ###
+node_modules/
+
+### Playwright y reportes API ###
+api/reports/
+playwright-report/
+test-results/
+playwright/.cache/
+
+### Variables de entorno ###
+.env
+.env.*
+!.env.example
+
+### Aplicaciones Android ###
+*.apk
+apps/
+
+### Archivos de registro ###
+*.log
+
+### Archivos del sistema operativo ###
+.DS_Store
+Thumbs.db

@@ -1,0 +1,57 @@
+name: API Automation Tests
+
+# Eventos que activan el workflow.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Permisos del workflow.
+permissions:
+  contents: read
+
+jobs:
+
+  api-tests:
+
+    # Entorno de ejecucion.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+
+      # Descarga el codigo del repositorio.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Configura Node.js.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: api/package-lock.json
+
+      # Instala las dependencias.
+      - name: Install dependencies
+        working-directory: api
+        run: npm ci
+
+      # Configura las variables de entorno.
+      - name: Configure environment
+        working-directory: api
+        run: cp .env.example .env
+
+      # Ejecuta las pruebas API.
+      - name: Run API tests
+        working-directory: api
+        run: npx playwright test
+
+      # Guarda el reporte HTML.
+      - name: Upload API report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-report
+          path: api/reports/html/
+          retention-days: 14
