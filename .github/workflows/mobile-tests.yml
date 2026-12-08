@@ -83,7 +83,7 @@ jobs:
             mvn surefire-report:report-only
           fi
 
-      # Guarda las evidencias de ejecucion.
+            # Guarda los reportes y evidencias de diagnostico.
       - name: Upload mobile report
         if: always()
         uses: actions/upload-artifact@v4
@@ -92,5 +92,6 @@ jobs:
           path: |
             target/reports/
             target/surefire-reports/
+            target/evidence/
             appium.log
           retention-days: 14
